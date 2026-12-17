@@ -1,46 +1,34 @@
-# bidabi-clone-adapt-create
-# BIDABI : Clone → Adapt → Create
+# Fine-tuning de ResNet-18 et collecte OpenFoodFacts, avec versionnement DVC
 
-Dépôt pédagogique du cours **Big Data and Business Intelligence (BIDABI)**.  
-Ce projet a pour objectif d’initier les étudiants au travail avec du code open‑source, à l’adaptation de projets existants et à la création de leur propre jeu de données d’images.
+> Projet du cours BIDABI (Master BIDABI, Université Sorbonne Paris Nord).
 
-## 🎯 Objectif du dépôt
-Ce dépôt sert de **plateforme d’apprentissage** où les étudiants réalisent un cycle complet de travail en data et en machine learning :
+## Contexte
 
-- cloner un projet open‑source depuis GitHub
-- analyser sa structure, ses dépendances et son fonctionnement
-- adapter le code à un nouveau contexte
-- créer un jeu de données d’images personnalisé
-- intégrer ce jeu de données dans un pipeline ML existant
+Travail réalisé dans le cadre du cours **Big Data and Business Intelligence** du Master BIDABI (Université Sorbonne Paris Nord), autour de l'exercice « Clone → Adapt → Create » : reprendre un projet open source, l'adapter, constituer un jeu de données d'images, puis l'intégrer à un pipeline de machine learning.
 
-L’objectif est de reproduire des situations réelles rencontrées par les ingénieurs data et ML lorsqu’ils doivent réutiliser et modifier du code provenant d’autres développeurs.
+## Ce que contient le dépôt
 
-## 🎓 Public visé
-Ce projet est destiné aux étudiants du cours **BIDABI**, notamment ceux qui s’intéressent à :
+| Fichier | Rôle |
+|---|---|
+| `src/data_loader.py` | Collecte de produits depuis l'API **OpenFoodFacts** : session HTTP avec nouvelles tentatives automatiques (5 essais, délai croissant), pagination, filtrage des produits valides (identifiant, nom, catégories et image disponible), export CSV. Catégorie par défaut : `champagnes`, objectif de 180 produits |
+| `src/asyscrapper.py` | Version **asynchrone** de la collecte (`asyncio`, `aiohttp`) : requêtes API et téléchargements d'images en parallèle (10 simultanés au maximum pour chacun). Catégorie par défaut : `sugar`, objectif de 180 produits |
+| `src/classificator.py` | Classification d'images par **fine-tuning complet de ResNet-18** (poids ImageNet) : tête de classification avec dropout de 0,4, augmentations de données, MixUp, optimiseur Adam, planificateur cosinus sur 20 époques, séparation 60 % / 20 % / 20 % en entraînement, validation et test |
 
-- l’apprentissage automatique
-- l’ingénierie des données
-- la reproductibilité des expériences
-- l’utilisation de GitHub et des projets open‑source
+Le script de classification produit une évaluation étendue : rapport de classification, matrice de confusion, courbes ROC, projections **t-SNE** et **UMAP** (facultative) et repérage des échantillons les plus difficiles. Il attend un dossier d'images rangées par classe (`ImageFolder`), indiqué par la constante `DATA_DIR` (par défaut `./Flipkart/Sorted/`).
 
-## 🧩 Contenu du dépôt
-Le dépôt inclura :
+## Lancer le code
 
-- des exemples de code à analyser et adapter
-- un modèle de structure pour le jeu de données
-- des consignes pour les travaux pratiques
-- des instructions pour exécuter et modifier le projet
+```bash
+pip install -r requirements.txt
+python src/data_loader.py     # collecte synchrone OpenFoodFacts
+python src/asyscrapper.py     # collecte asynchrone et images
+python src/classificator.py   # entraînement et évaluation de ResNet-18
+```
 
-## 🛠️ Compétences développées
-Les étudiants apprendront à :
+## Outils
 
-- lire et comprendre du code écrit par d’autres
-- manipuler des dépôts GitHub
-- concevoir et organiser un jeu de données d’images
-- intégrer des données dans un pipeline ML
-- documenter leur travail de manière claire et reproductible
+`Python` · `PyTorch` · `torchvision` · `scikit-learn` · `matplotlib` · `seaborn` · `requests` · `aiohttp` · `asyncio`
 
-## 📄 Licence et usage
-Ce dépôt est destiné **exclusivement à des fins pédagogiques** dans le cadre du cours BIDABI.  
-Le code et les ressources peuvent être simplifiés ou modifiés pour faciliter l’apprentissage.
+## Versionnement avec DVC
 
+Le dépôt applique la démarche **DVC** (Data Version Control) : le jeu de données brut (`data/raw.dvc`) et les poids du modèle entraîné (`best_model_resnet18_finetuned.pth.dvc`) sont référencés par des fichiers `.dvc` plutôt que stockés dans Git, avec un remote DVC local. L'historique Git reste léger et les expériences sont reproductibles. Les données et poids eux-mêmes ne sont pas publiés ici ; pour les récupérer, il faut le remote DVC.
