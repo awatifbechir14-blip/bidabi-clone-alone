@@ -1,20 +1,28 @@
-# Fine-tuning de ResNet-18 et collecte OpenFoodFacts, avec versionnement DVC
+# Clone → Adapt → Create : jeu de données OpenFoodFacts, ResNet-18 et versionnement DVC (cours BIDABI)
 
-> Projet du cours BIDABI (Master BIDABI, Université Sorbonne Paris Nord).
+> Travail de **Awatif Bechir Youssouf** dans le cours **Big Data and Business Intelligence** (Master BIDABI, Université Sorbonne Paris Nord), à partir du projet modèle de l'enseignant.
 
-## Contexte
+## Le code de départ (modèle du cours)
 
-Travail réalisé dans le cadre du cours **Big Data and Business Intelligence** du Master BIDABI (Université Sorbonne Paris Nord), autour de l'exercice « Clone → Adapt → Create » : reprendre un projet open source, l'adapter, constituer un jeu de données d'images, puis l'intégrer à un pipeline de machine learning.
-
-## Ce que contient le dépôt
+Le dépôt part du projet modèle fourni par l'enseignant, M. El-Nouty (dépôt « Clone → Adapt → Create »). Les scripts de `src/` en viennent et ne sont pas présentés ici comme une création personnelle :
 
 | Fichier | Rôle |
 |---|---|
-| `src/data_loader.py` | Collecte de produits depuis l'API **OpenFoodFacts** : session HTTP avec nouvelles tentatives automatiques (5 essais, délai croissant), pagination, filtrage des produits valides (identifiant, nom, catégories et image disponible), export CSV. Catégorie par défaut : `champagnes`, objectif de 180 produits |
-| `src/asyscrapper.py` | Version **asynchrone** de la collecte (`asyncio`, `aiohttp`) : requêtes API et téléchargements d'images en parallèle (10 simultanés au maximum pour chacun). Catégorie par défaut : `sugar`, objectif de 180 produits |
-| `src/classificator.py` | Classification d'images par **fine-tuning complet de ResNet-18** (poids ImageNet) : tête de classification avec dropout de 0,4, augmentations de données, MixUp, optimiseur Adam, planificateur cosinus sur 20 époques, séparation 60 % / 20 % / 20 % en entraînement, validation et test |
+| `src/data_loader.py` | Collecte de produits depuis l'API **OpenFoodFacts** (nouvelles tentatives automatiques, pagination, filtrage des produits valides, export CSV) |
+| `src/asyscrapper.py` | Version **asynchrone** de la collecte (`asyncio`, `aiohttp`), requêtes et téléchargements d'images en parallèle |
+| `src/classificator.py` | Classification d'images par **fine-tuning complet de ResNet-18** (poids ImageNet, MixUp, évaluation avec matrice de confusion, courbes ROC, t-SNE et UMAP) |
 
-Le script de classification produit une évaluation étendue : rapport de classification, matrice de confusion, courbes ROC, projections **t-SNE** et **UMAP** (facultative) et repérage des échantillons les plus difficiles. Il attend un dossier d'images rangées par classe (`ImageFolder`), indiqué par la constante `DATA_DIR` (par défaut `./Flipkart/Sorted/`).
+## Ma contribution
+
+Mon travail porte sur l'adaptation du projet et sur la reproductibilité, avec la démarche **DVC** (Data Version Control) :
+
+- mise à jour de l'environnement (Python 3.12) et des dépendances ;
+- collecte de données pour plusieurs catégories de produits ;
+- initialisation de DVC et mise du jeu de données brut sous DVC (`data/raw.dvc`), avec un remote DVC local ;
+- ajout du modèle entraîné `best_model_resnet18_finetuned.pth` sous DVC (`best_model_resnet18_finetuned.pth.dvc`) ;
+- ajustements du script de collecte asynchrone et du script d'entraînement, et mise en place d'un pipeline d'entraînement reproductible (« Version 3.0 »).
+
+Le dataset et les poids ne sont pas stockés dans Git : le dépôt n'en garde que les références DVC, ce qui garde l'historique léger. Pour les récupérer, il faut le remote DVC.
 
 ## Lancer le code
 
@@ -27,8 +35,4 @@ python src/classificator.py   # entraînement et évaluation de ResNet-18
 
 ## Outils
 
-`Python` · `PyTorch` · `torchvision` · `scikit-learn` · `matplotlib` · `seaborn` · `requests` · `aiohttp` · `asyncio`
-
-## Versionnement avec DVC
-
-Le dépôt applique la démarche **DVC** (Data Version Control) : le jeu de données brut (`data/raw.dvc`) et les poids du modèle entraîné (`best_model_resnet18_finetuned.pth.dvc`) sont référencés par des fichiers `.dvc` plutôt que stockés dans Git, avec un remote DVC local. L'historique Git reste léger et les expériences sont reproductibles. Les données et poids eux-mêmes ne sont pas publiés ici ; pour les récupérer, il faut le remote DVC.
+`Python` · `PyTorch` · `DVC` · `scikit-learn` · `matplotlib` · `seaborn` · `requests` · `aiohttp`
